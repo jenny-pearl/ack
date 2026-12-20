@@ -15,6 +15,8 @@
 		(da)->count += 1;\
 	} while (0)
 
+#define SLIT(x) ((String){.data = (x), .count = strlen((x))})
+
 typedef struct {
 	char *data;
 	int64_t count;
@@ -50,8 +52,74 @@ String tokenize_by_space(String *one)
 	return token;
 }
 
+int string_equal(String one, String two)
+{
+	if (one.count != two.count) return 0;
+
+	for (int64_t i = 0; i < one.count; i += 1) {
+		if (one.data[i] != two.data[i]) return 0;
+	}
+
+	return 1;
+}
+
+int is_valid_integer(String token)
+{
+	if (token.count <= 0 || token.count >= 22) {
+		return 0;
+	}
+
+	if (token.data[0] == '-') {
+		token.data += 1;
+		token.count -= 1;
+
+		if (token.count == 0) return 0;
+	}
+
+	for (int64_t i = 0; i < token.count; i += 1) {
+		if (!isdigit(token.data[i])) return 0;
+	}
+
+	return 1;
+}
+
+int64_t parse_integer(String token)
+{
+	int64_t sign = 1;
+	int64_t number = 0;
+
+	if (token.data[0] == '-') {
+		sign = -1;
+		token.data += 1;
+		token.count -= 1;
+	}
+
+	for (int64_t i = 0; i < token.count; i += 1) {
+		number *= 10;
+		number += token.data[i] - '0';
+	}
+
+	return number * sign;
+}
+
 int evaluate_token(String token)
 {
+	if (string_equal(token, SLIT("+"))) {
+		printf(":: ADDITION\n");
+	} else if (string_equal(token, SLIT("-"))) {
+		printf(":: SUBTRACTION\n");
+	} else if (string_equal(token, SLIT("/"))) {
+		printf(":: DIVISION\n");
+	} else if (string_equal(token, SLIT("*"))) {
+		printf(":: MULTIPLICATION\n");
+	} else if (is_valid_integer(token)) {
+		int64_t number = parse_integer(token);
+		printf(":: PUSH %ld\n", number);
+	} else {
+		printf(":: Unknown token : %.*s\n", (int)token.count, token.data);
+		return 1;
+	}
+
 	return 0;
 }
 
@@ -87,7 +155,8 @@ int main(void)
 	}
 
 	for (int64_t i = 0; i < tokens.count; i += 1) {
-		evaluate_token(tokens.items[i]);
+		int error = evaluate_token(tokens.items[i]);
+		if (error) exit(1);
 	}
 
 	return 0;
