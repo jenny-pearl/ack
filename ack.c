@@ -110,16 +110,50 @@ int64_t parse_integer(String token)
 int evaluate_token(String token)
 {
 	if (string_equal(token, SLIT("+"))) {
-		printf(":: ADDITION\n");
+		printf("# ADDITION\n"
+			"\tpop ebx\n"
+			"\tadd eax, ebx\n"); // ADDITION
 	} else if (string_equal(token, SLIT("-"))) {
-		printf(":: SUBTRACTION\n");
+		printf("# SUBTRACTION\n"
+			"\tpop ebx\n" // 10 5 -
+			"\tsub ebx, eax\n"
+			"\tmov eax, ebx\n"); // SUBTRACTION
 	} else if (string_equal(token, SLIT("/"))) {
-		printf(":: DIVISION\n");
+		printf("# DIVISION\n"
+			"\tpop ebx\n"
+			"\tdiv ebx, eax\n"
+			"\tmov eax, ebx\n"); // DIVISION // 10 5 /
 	} else if (string_equal(token, SLIT("*"))) {
-		printf(":: MULTIPLICATION\n");
+		printf("# MULTIPLICATION\n"
+			"\tpop ebx\n"
+			"\timul eax, ebx\n"); // MULTIPLICATION
+	} else if (string_equal(token, SLIT("dup"))) {
+		printf("# DUPLICATE\n"
+			"\tpush eax\n"); // DUPLICATE
+	} else if (string_equal(token, SLIT("over"))) {
+		printf("# OVER\n"
+			"\tpop ebx\n"
+			"\tpush ebx\n"
+			"\tpush eax\n"
+			"\tmov eax, ebx\n"); // OVER
+	} else if (string_equal(token, SLIT("nip"))) {
+		printf("# NIP\n"
+			"\tpop ebx\n"); // NIP
+	} else if (string_equal(token, SLIT("swap"))) {
+		printf("# SWAP\n"
+			"\tpop ebx\n"
+			"\tpush eax\n"
+			"\tmov eax, ebx\n"); // SWAP
+	} else if (string_equal(token, SLIT("exit"))) {
+		printf("# EXIT\n"
+			"\tmov ebx, eax\n"
+			"\tmov eax, 1\n"
+			"\tint 0x80\n");
 	} else if (is_valid_integer(token)) {
 		int64_t number = parse_integer(token);
-		printf(":: PUSH %ld\n", number);
+		printf("# PUSH\n"
+			"\tpush eax\n"
+			"\tmov eax, %ld\n", number); // PUSH {number}
 	} else {
 		printf(":: Unknown token : %.*s\n", (int)token.count, token.data);
 		return 1;
@@ -148,7 +182,12 @@ int main(void)
 		.count = size,
 	};
 
-	fread(content.data, sizeof(char), size, fp);
+	size_t count = fread(content.data, sizeof(char), size, fp);
+
+	if (count < sizeof(char)) {
+		perror("fread");
+		exit(-errno);
+	}
 
 	fclose(fp);
 
@@ -158,6 +197,12 @@ int main(void)
 		String token = tokenize_by_space(&content);
 		da_append(&tokens, token);
 	}
+
+	printf(".globl _start\n");
+	printf(".align 2\n");
+	printf(".intel_syntax noprefix\n");
+
+	printf("_start:\n");
 
 	for (int64_t i = 0; i < tokens.count; i += 1) {
 		int error = evaluate_token(tokens.items[i]);
