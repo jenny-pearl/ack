@@ -17,6 +17,11 @@
 
 #define SLIT(x) ((String){.data = (x), .count = strlen((x))})
 
+typedef enum {
+	OK,
+	UNKNOWN_TOKEN,
+} Error;
+
 typedef struct {
 	char *data;
 	int64_t count;
@@ -156,7 +161,11 @@ int main(void)
 
 	for (int64_t i = 0; i < tokens.count; i += 1) {
 		int error = evaluate_token(tokens.items[i]);
-		if (error) exit(1);
+
+		if (error) {
+			printf("Error at index %ld\n", i);
+			exit(1);
+		}
 	}
 
 	return 0;
